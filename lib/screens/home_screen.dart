@@ -80,12 +80,14 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final userName = Provider.of<CirqState>(context).userName.split(' ')[0]; // Just first name
+
     return Row(
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Cirq', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: -1.2, color: kText)),
+            Text('Hi, $userName', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: -1.0, color: kText)),
             Row(
               children: [
                 Text(collegeName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: kOrange)),
@@ -108,23 +110,127 @@ class _Header extends StatelessWidget {
           ],
         ),
         const Spacer(),
-        _IconBadge(Icons.notifications_outlined, onTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No new notifications'), behavior: SnackBarBehavior.floating));
-        }),
+        _IconBadge(
+          Icons.notifications_outlined, 
+          count: Provider.of<CirqState>(context).unreadCount,
+          onTap: () {
+            _showNotificationCenter(context);
+          },
+        ),
       ],
+    );
+  }
+
+  void _showNotificationCenter(BuildContext context) {
+    final state = Provider.of<CirqState>(context, listen: false);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => Container(
+        height: MediaQuery.of(context).size.height * 0.7,
+        decoration: const BoxDecoration(
+          color: kBg,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        child: Column(
+          children: [
+            const SizedBox(height: 12),
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: kSub.withOpacity(0.3), borderRadius: BorderRadius.circular(2))),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Notifications', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: kText)),
+                  TextButton(
+                    onPressed: () {
+                      state.clearNotifications();
+                      Navigator.pop(context);
+                    }, 
+                    child: const Text('Clear all', style: TextStyle(color: kOrange, fontWeight: FontWeight.bold)),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                itemCount: state.notifications.length,
+                itemBuilder: (context, i) {
+                  final n = state.notifications[i];
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.all(16),
+                    decoration: Palette.glassBox(radius: 20, fill: n['isUnread'] ? kOrange.withOpacity(0.08) : kSurface, border: n['isUnread'] ? kOrange.withOpacity(0.3) : kBorder),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40, height: 40,
+                          decoration: BoxDecoration(color: n['isUnread'] ? kOrange : kSub.withOpacity(0.1), shape: BoxShape.circle),
+                          child: Icon(n['title'].toString().contains('Message') ? Icons.chat_bubble_rounded : Icons.star_rounded, color: kWhite, size: 18),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(n['title'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: kText)),
+                              const SizedBox(height: 4),
+                              Text(n['body'], style: TextStyle(color: kSub, fontSize: 12)),
+                            ],
+                          ),
+                        ),
+                        Text(n['time'], style: TextStyle(color: kSub.withOpacity(0.5), fontSize: 10)),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
 class _IconBadge extends StatelessWidget {
-  final IconData icon; final VoidCallback onTap;
-  const _IconBadge(this.icon, {required this.onTap});
+  final IconData icon; 
+  final VoidCallback onTap;
+  final int count;
+  const _IconBadge(this.icon, {required this.onTap, this.count = 0});
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(onTap: onTap, child: Container(width: 44, height: 44, decoration: Palette.glassBox(radius: 22, fill: const Color(0x15FFFFFF)), child: Center(child: Stack(children: [
-      Icon(icon, color: kText, size: 22),
-      Positioned(right: 0, top: 0, child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: kOrange, shape: BoxShape.circle))),
-    ]))));
+    return GestureDetector(
+      onTap: onTap, 
+      child: Container(
+        width: 44, height: 44, 
+        decoration: Palette.glassBox(radius: 22, fill: const Color(0x15FFFFFF)), 
+        child: Center(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Icon(icon, color: kText, size: 22),
+              if (count > 0)
+                Positioned(
+                  right: -4, top: -4, 
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(color: kOrange, shape: BoxShape.circle),
+                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                    child: Text(
+                      count.toString(), 
+                      style: const TextStyle(color: kWhite, fontSize: 8, fontWeight: FontWeight.bold),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -252,14 +358,67 @@ class _ProductCard extends StatelessWidget {
         decoration: BoxDecoration(color: kSurface, borderRadius: BorderRadius.circular(22), border: Border.all(color: kBorder), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 10, offset: Offset(0, 4))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Stack(children: [
-            Positioned.fill(child: ClipRRect(borderRadius: const BorderRadius.vertical(top: Radius.circular(22)), child: Hero(tag: prod.id, child: Image.network(prod.imageUrl, fit: BoxFit.cover)))),
+            Positioned.fill(
+              child: ColorFiltered(
+                colorFilter: prod.isSold 
+                    ? const ColorFilter.matrix([0.2126, 0.7152, 0.0722, 0, 0, 0.2126, 0.7152, 0.0722, 0, 0, 0.2126, 0.7152, 0.0722, 0, 0, 0, 0, 0, 1, 0])
+                    : const ColorFilter.mode(Colors.transparent, BlendMode.multiply),
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(22)), 
+                  child: Hero(
+                    tag: prod.id, 
+                    child: Image.network(
+                      prod.imageUrl, 
+                      fit: BoxFit.cover,
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return Container(
+                          color: kSurface,
+                          child: const Center(child: CircularProgressIndicator(color: kOrange, strokeWidth: 2)),
+                        );
+                      },
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: kSurface,
+                          child: const Center(child: Icon(Icons.image_not_supported_outlined, color: kSub, size: 30)),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (prod.isSold)
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.4),
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+                  ),
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(8), border: Border.all(color: kWhite.withOpacity(0.5))),
+                      child: const Text('SOLD', style: TextStyle(color: kWhite, fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: 1.5)),
+                    ),
+                  ),
+                ),
+              ),
             Positioned(top: 9, right: 9, child: GestureDetector(onTap: () => state.toggleFavorite(prod.id), child: CircleAvatar(backgroundColor: prod.isFavorite ? kOrange : Colors.black45, radius: 16, child: Icon(prod.isFavorite ? Icons.favorite_rounded : Icons.favorite_outline, size: 16, color: kWhite)))),
           ])),
           Padding(padding: const EdgeInsets.all(11), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(prod.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: kText)),
             const SizedBox(height: 6),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(prod.price, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: kOrange)),
+              Row(
+                children: [
+                  Text(prod.price, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: kOrange)),
+                  if (prod.isSellerVerified) ...[
+                    const SizedBox(width: 4),
+                    const Icon(Icons.verified_rounded, size: 12, color: kOrangeL),
+                  ],
+                ],
+              ),
               Flexible(child: Text(prod.collegeId.toUpperCase(), style: const TextStyle(fontSize: 8, color: kSub), overflow: TextOverflow.ellipsis)),
             ]),
           ])),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -21,7 +22,8 @@ class SupabaseService {
     String? collegeId,
     String? city,
   }) async {
-    var query = client.from('products').select('*, colleges(*)');
+    // Select products joined with colleges and seller profiles
+    var query = client.from('products').select('*, colleges!inner(*), seller:profiles(full_name)');
 
     if (collegeId != null) {
       query = query.eq('college_id', collegeId);
@@ -33,7 +35,12 @@ class SupabaseService {
   }
 
   Future<void> createProduct(Map<String, dynamic> product) async {
+    // Ensure we are inserting into the correct table with the correct fields
     await client.from('products').insert(product);
+  }
+
+  Future<void> updateProductStatus(String productId, String status) async {
+    await client.from('products').update({'is_sold': status == 'sold'}).eq('id', productId);
   }
 
   Future<String> uploadImage(XFile imageFile) async {
@@ -48,6 +55,20 @@ class SupabaseService {
     );
     
     return client.storage.from('product_images').getPublicUrl(path);
+  }
+
+  Future<String> uploadAvatar(XFile imageFile) async {
+    final fileName = 'avatar_${DateTime.now().millisecondsSinceEpoch}.jpg';
+    final path = 'avatars/$fileName';
+    
+    final bytes = await imageFile.readAsBytes();
+    await client.storage.from('avatars').uploadBinary(
+      path, 
+      bytes,
+      fileOptions: const FileOptions(contentType: 'image/jpeg'),
+    );
+    
+    return client.storage.from('avatars').getPublicUrl(path);
   }
 
   Future<String> uploadVerificationId(XFile imageFile) async {
@@ -69,18 +90,35 @@ class SupabaseService {
     return await client.from('profiles').select().eq('id', userId).maybeSingle();
   }
 
+  Future<List<String>> fetchLocations() async {
+    final res = await client.from('colleges').select('city');
+    final cities = (res as List).map((e) => e['city'] as String).toSet().toList();
+    cities.sort();
+    return cities;
+  }
+
+  Future<List<Map<String, dynamic>>> fetchCollegesByCity(String city) async {
+    return await client.from('colleges').select().eq('city', city).order('name');
+  }
+
   Future<void> finalizeProfile({
     required String userId,
+    required String fullName,
     required String collegeId,
-    required String idImageUrl,
+    required String? avatarUrl,
   }) async {
-    await client.from('profiles').upsert({
-      'id': userId,
-      'college_id': collegeId,
-      'verification_id_url': idImageUrl,
-      'is_verified': false,
-      'updated_at': DateTime.now().toIso8601String(),
-    });
+    try {
+      await client.from('profiles').upsert({
+        'id': userId,
+        'full_name': fullName,
+        'college_id': collegeId,
+        'avatar_url': avatarUrl,
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+      debugPrint('✅ Profile saved successfully for $userId');
+    } catch (e) {
+      debugPrint('❌ Profile save failed: $e');
+    }
   }
 
   // MESSAGING QUERIES

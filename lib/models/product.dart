@@ -22,9 +22,14 @@ class Product {
   final String category;
   final String sellerId;
   final String sellerName;
-  final double rating;
-  final int reviews;
+  final bool isSellerVerified;
+  final String campusLocation;
+  final String purchaseYear;
+  final bool isNegotiable;
+  final String status; // 'available', 'sold', 'pending'
   bool isFavorite;
+
+  bool get isSold => status == 'sold';
 
   Product({
     required this.id,
@@ -36,8 +41,11 @@ class Product {
     required this.category,
     required this.sellerId,
     required this.sellerName,
-    this.rating = 4.5,
-    this.reviews = 12,
+    required this.campusLocation,
+    required this.purchaseYear,
+    this.isNegotiable = true,
+    this.isSellerVerified = false,
+    this.status = 'available',
     this.isFavorite = false,
   });
 }

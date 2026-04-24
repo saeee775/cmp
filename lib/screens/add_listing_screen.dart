@@ -20,11 +20,15 @@ class _AddListingScreenState extends State<AddListingScreen> {
   
   String _selectedCategory = 'Books';
   String _selectedCondition = 'Good';
+  String _selectedYear = '2024';
+  bool _isNegotiable = true;
+  final _locationController = TextEditingController();
   XFile? _imageFile;
   bool _isSubmitting = false;
 
   final List<String> _categories = ['Books', 'Clothes', 'Electronics', 'Notes', 'Furniture', 'Other'];
   final List<String> _conditions = ['New', 'Like New', 'Good', 'Fair'];
+  final List<String> _years = ['2024', '2023', '2022', '2021', '2020', 'Before 2020'];
 
   Future<void> _pickImage() async {
     final picker = ImagePicker();
@@ -56,6 +60,9 @@ class _AddListingScreenState extends State<AddListingScreen> {
       condition: _selectedCondition,
       imageFile: _imageFile,
       description: _descController.text,
+      campusLocation: _locationController.text,
+      purchaseYear: _selectedYear,
+      isNegotiable: _isNegotiable,
     );
 
     if (mounted) {
@@ -162,8 +169,56 @@ class _AddListingScreenState extends State<AddListingScreen> {
                     ),
                     
                     const SizedBox(height: 20),
-                    _buildLabel('Category'),
-                    _buildDropdown(_categories, _selectedCategory, (v) => setState(() => _selectedCategory = v!)),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildLabel('Category'),
+                              _buildDropdown(_categories, _selectedCategory, (v) => setState(() => _selectedCategory = v!)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildLabel('Purchase Year'),
+                              _buildDropdown(_years, _selectedYear, (v) => setState(() => _selectedYear = v!)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    
+                    const SizedBox(height: 20),
+                    _buildLabel('Campus Meetup Point'),
+                    _buildTextField(_locationController, 'e.g. Library, Hostel 4, Main Gate', (v) => v!.isEmpty ? 'Meetup point is compulsory' : null),
+
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: Palette.glassBox(radius: 20, fill: kSurface, border: kBorder),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Negotiable Price', style: TextStyle(color: kText, fontWeight: FontWeight.bold, fontSize: 14)),
+                              Text('Are you open to offers?', style: TextStyle(color: kSub, fontSize: 11)),
+                            ],
+                          ),
+                          Switch(
+                            value: _isNegotiable,
+                            onChanged: (v) => setState(() => _isNegotiable = v),
+                            activeColor: kOrange,
+                          ),
+                        ],
+                      ),
+                    ),
                     
                     const SizedBox(height: 20),
                     _buildLabel('Description'),

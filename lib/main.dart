@@ -42,12 +42,18 @@ final _router = GoRouter(
     final auth = AuthService();
     final isLoggingIn = state.matchedLocation == '/onboarding';
 
+    // 1. Not logged in? Must go to onboarding.
     if (!auth.isAuthenticated) {
       return isLoggingIn ? null : '/onboarding';
     }
 
-    if (isLoggingIn) return '/';
-    return null;
+    // 2. Logged in and Onboarded? Must go to Home.
+    if (auth.isOnboarded) {
+      return isLoggingIn ? '/' : null;
+    }
+
+    // 3. Logged in but NOT onboarded? Stay on onboarding.
+    return isLoggingIn ? null : '/onboarding';
   },
   routes: [
     GoRoute(path: '/', builder: (context, state) => const ShellScreen()),

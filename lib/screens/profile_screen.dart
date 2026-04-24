@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../core/palette.dart';
 import '../state/cirq_state.dart';
 import '../services/auth_service.dart';
+import 'my_listings_screen.dart';
+import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -10,7 +12,10 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = Provider.of<CirqState>(context);
-    final user = state.currentCollege; // Simplified for now
+    final college = state.currentCollege;
+    final userName = state.userName;
+    final userEmail = state.userEmail;
+    final userId = AuthService().currentUser?.id ?? 'anon';
 
     return Scaffold(
       backgroundColor: kBg,
@@ -19,26 +24,40 @@ class ProfileScreen extends StatelessWidget {
         child: Column(
           children: [
             const SizedBox(height: 60),
-            const CircleAvatar(
+            CircleAvatar(
               radius: 54, 
               backgroundColor: kOrange, 
               child: CircleAvatar(
                 radius: 50, 
-                backgroundImage: NetworkImage('https://i.pravatar.cc/150?u=current_user'),
+                backgroundImage: NetworkImage('https://i.pravatar.cc/150?u=$userId'),
               ),
             ),
             const SizedBox(height: 16),
-            const Text('Campus Star ✦', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: kText)),
-            Text('Verified at ${user.name}', style: const TextStyle(color: kSub, fontSize: 12)),
+            Text(userName, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: kText)),
+            Text(userEmail, style: const TextStyle(color: kSub, fontSize: 13)),
+            const SizedBox(height: 4),
+            Text('Verified at ${college.name}', style: const TextStyle(color: kOrangeL, fontSize: 11, fontWeight: FontWeight.bold)),
             const SizedBox(height: 32),
             _StatRow(),
             const SizedBox(height: 48),
             _ProfileMenuTile(
+              icon: Icons.person_outline_rounded, 
+              label: 'Edit Profile', 
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const EditProfileScreen()),
+                );
+              },
+            ),
+            _ProfileMenuTile(
               icon: Icons.history_rounded, 
               label: 'Your Listings', 
               onTap: () {
-                state.setSearch(''); // Clear search
-                state.setTab(1); // Go to Search Tab
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const MyListingsScreen()),
+                );
               },
             ),
             _ProfileMenuTile(
